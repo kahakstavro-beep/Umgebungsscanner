@@ -56,14 +56,16 @@ Matrikelnummer in der oberen Leiste** zu sehen sind. Tragt in der Tabelle ein, w
 
 | Fall | So ausgelöst (ausfüllen) | Screenshot |
 |---|---|---|
-| Standortrecht verweigert | | |
-| Standortrecht dauerhaft verweigert | | |
-| GPS aus | | |
-| Kein Standort (Timeout) | | |
-| Kamerarecht verweigert | | |
-| Kamerarecht dauerhaft verweigert | | |
-| Kamera abgebrochen | | |
-| Kein Gyroskop (Teil B) | | |
+| Standortrecht verweigert | „Standort“ antippen, im Systemdialog „Nicht zulassen“ wählen | [Bild](screenshots/Standortrecht%20verweigert.png) |
+| Standortrecht dauerhaft verweigert | In der Meldung „Erneut fragen“ antippen und ein zweites Mal „Nicht zulassen“ wählen | [Bild](screenshots/Standortrecht%20dauerhaft%20verweigert.png) |
+| GPS aus | Android-Einstellungen → Standort → „Standort verwenden“ ausschalten, dann in der App „Standort“ antippen | [Bild](screenshots/Standort%20in%20den%20Einstellungen%20des%20Handys%20aus.png) |
+| Kein Standort (Timeout) | Cold Boot des Emulators ohne gesetzte Position, dann in der App „Standort“ antippen | [Bild](screenshots/Kein%20Standort.png) |
+| Kamerarecht verweigert | „Kamera“ antippen, im Systemdialog „Nicht zulassen“ wählen | [Bild](screenshots/Kamerarecht%20verweigert.png) |
+| Kamerarecht dauerhaft verweigert | In der Meldung „Erneut fragen“ antippen und ein zweites Mal „Nicht zulassen“ wählen | [Bild](screenshots/Kamerarecht%20dauerhaft%20verweigert.png) |
+| Kamera abgebrochen | Kamerarecht erteilt, „Kamera“ antippen, in der Kamera-App ohne Foto zurück | [Bild](screenshots/Aufnahme%20abgebrochen.png) |
+| Kein Gyroskop (Teil B) | Einstellungen (Zahnrad) → „Debug: Sensor fehlt“ einschalten → „Sensor Challenge“ öffnen | [Bild](screenshots/Kein%20Gyroskop%20gefunden.png) |
+
+Balance-Challenge mit „Geschafft!“: [Bild](screenshots/Geschafft.png)
 
 Tipps: Ein Recht lässt sich mit `adb shell pm revoke <applicationId> <recht>` wieder entziehen.
 „Kein Standort“ bekommt ihr z. B. mit einem Cold Boot des Emulators ohne gesetzte Position.

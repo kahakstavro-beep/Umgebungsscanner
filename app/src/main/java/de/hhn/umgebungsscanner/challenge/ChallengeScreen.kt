@@ -65,7 +65,8 @@ fun ChallengeScreen(
     simulateMissingGyro: Boolean,
     bestTime: Float?,
     onExit: () -> Unit,
-) {
+    onWin: (Float) -> Unit = {},
+    ) {
     val activity = LocalActivity.current
     val config = ChallengeConfig.fromMatrikel(matrikel) ?: ChallengeConfig.DEFAULT
     val logic = remember(config) { BalanceLogic(config) }
@@ -116,7 +117,10 @@ fun ChallengeScreen(
                 lastFrame = now
                 if (state is BalanceState.Playing) {
                     snapshot = logic.step(dt)
-                    if (snapshot.won) state = BalanceState.Won(snapshot.elapsed)
+                    if (snapshot.won) {
+                        state = BalanceState.Won(snapshot.elapsed)
+                        onWin(snapshot.elapsed)
+                    }
                 }
             }
         }

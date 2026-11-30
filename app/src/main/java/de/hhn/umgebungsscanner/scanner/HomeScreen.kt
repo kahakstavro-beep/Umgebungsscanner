@@ -53,6 +53,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import de.hhn.umgebungsscanner.data.LocationRepository
 import de.hhn.umgebungsscanner.data.LocationResult
 import de.hhn.umgebungsscanner.data.PermissionLogger
@@ -80,11 +82,12 @@ fun HomeScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val locationRepository = remember { LocationRepository(context) }
+    val viewModel: ScannerViewModel = viewModel()
 
     // Zustand des Scanners. Achtung: remember überlebt das Drehen des Geräts nicht (siehe Bonus).
-    var location by remember { mutableStateOf<LocationResult?>(null) }
+    val location by viewModel.location.collectAsStateWithLifecycle()
     var loadingLocation by remember { mutableStateOf(false) }
-    var photo by remember { mutableStateOf<Bitmap?>(null) }
+    val photo by viewModel.photo.collectAsStateWithLifecycle()
     var locationNotice by remember { mutableStateOf<Notice?>(null) }
     var cameraNotice by remember { mutableStateOf<Notice?>(null) }
     var scanPending by remember { mutableStateOf(false) }
@@ -101,7 +104,7 @@ fun HomeScreen(
         locationNotice = null
         scope.launch {
             val result = locationRepository.currentLocation()
-            location = result
+            viewModel.onLocation(result)
             loadingLocation = false
             locationNotice = when (result) {
                 is LocationResult.Success -> null
@@ -163,7 +166,7 @@ fun HomeScreen(
         ActivityResultContracts.TakePicturePreview()
     ) { bitmap: Bitmap? ->
         if (bitmap != null) {
-            photo = bitmap
+            viewModel.onPhotoTaken(bitmap)
             cameraNotice = null
         } else {
             cameraNotice = Notice(
@@ -287,7 +290,7 @@ fun HomeScreen(
             ExtendedFloatingActionButton(
                 onClick = {
                     scanPending = true
-                    location = null
+                    viewModel.onLocation(null)
                     startLocationFlow()
                 },
                 containerColor = MaterialTheme.colorScheme.primary,

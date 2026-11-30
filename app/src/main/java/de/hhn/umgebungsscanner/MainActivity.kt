@@ -6,15 +6,21 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import de.hhn.umgebungsscanner.challenge.ChallengeConfig
 import de.hhn.umgebungsscanner.challenge.ChallengeScreen
+import de.hhn.umgebungsscanner.data.BestTimeStore
 import de.hhn.umgebungsscanner.scanner.HomeScreen
 import de.hhn.umgebungsscanner.settings.SettingsDialog
 import de.hhn.umgebungsscanner.ui.theme.UmgebungsscannerTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,7 +54,10 @@ private fun App() {
     var simulateMissingGyro by rememberSaveable { mutableStateOf(false) }
 
     // Bonus: Bestzeit der Balance-Challenge, soll einen Neustart der App überstehen (DataStore)
-    val bestTime: Float? = null
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val bestTimeStore = remember { BestTimeStore(context) }
+    val bestTime by remember(matrikel) { bestTimeStore.bestTime(matrikel) }.collectAsState(initial = null)
 
     when (screen) {
         Screen.HOME -> HomeScreen(
@@ -64,7 +73,8 @@ private fun App() {
                 simulateMissingGyro = simulateMissingGyro,
                 bestTime = bestTime,
                 onExit = { screen = Screen.HOME },
-            )
+                onWin = { seconds -> scope.launch { bestTimeStore.save(matrikel, seconds) } },
+                )
         }
     }
 
@@ -77,7 +87,7 @@ private fun App() {
                 matrikel = newMatrikel
                 simulateMissingGyro = simulate
             },
-            onResetBestTime = { /* Bonus */ },
+            onResetBestTime = { scope.launch { bestTimeStore.reset(matrikel) } },
             onDismiss = { showSettings = false },
         )
     }

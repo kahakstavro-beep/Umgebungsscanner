@@ -1,6 +1,10 @@
 package de.hhn.umgebungsscanner.data
 
 import android.content.Context
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Protokolliert jede Interaktion mit einer Permission in die Datei permissions.log
@@ -9,7 +13,10 @@ import android.content.Context
 class PermissionLogger(context: Context) {
 
     private val appContext = context.applicationContext
-
-    // TODO (Teil A): Eine Zeile pro Interaktion in permissions.log schreiben und an allen
-    //  passenden Stellen im Permission-Ablauf aufrufen.
+    fun log(permission: String, event: String) {
+        val zeit = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.GERMANY).format(Date())
+        val recht = permission.removePrefix("android.permission.")
+        val datei = File(appContext.filesDir, "permissions.log")
+        datei.appendText("$zeit | $recht | $event\n")
+    }
 }

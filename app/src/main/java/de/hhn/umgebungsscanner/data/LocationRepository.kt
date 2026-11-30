@@ -1,7 +1,17 @@
 package de.hhn.umgebungsscanner.data
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
+import android.location.LocationManager
+import androidx.core.location.LocationManagerCompat
 import com.google.android.gms.location.LocationServices
+import com.google.android.gms.location.Priority
+import de.hhn.umgebungsscanner.scanner.isGranted
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 
 /** Jede Antwort des Systems kann "nein" oder "nichts" sein. Deshalb ein Ergebnis pro Fall. */
 sealed interface LocationResult {
@@ -34,14 +44,29 @@ class LocationRepository(context: Context) {
      *
      * Darf in keinem Fall abstürzen und nie endlos laden.
      */
+    @SuppressLint("MissingPermission")
     suspend fun currentLocation(): LocationResult {
-        // TODO (Teil A):
-        //  1. Recht prüfen (FINE oder COARSE erteilt?)                       -> sonst NoPermission
-        //  2. Standortdienste an? (LocationManagerCompat.isLocationEnabled)  -> sonst ServicesDisabled
-        //  3. Position mit fused.getCurrentLocation(...) abfragen, mit Timeout (siehe README)
-        //     Kommt nichts?                                                   -> NoFix
-        //  4. Nur COARSE erteilt? Dann approximate = true
-        //  Kein `!!` verwenden.
-        return LocationResult.Failure("Noch nicht implementiert")
+        val fine = appContext.isGranted(Manifest.permission.ACCESS_FINE_LOCATION)
+        val coarse = appContext.isGranted(Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (!fine && !coarse) return LocationResult.NoPermission
+
+        val locationManager = appContext.getSystemService(LocationManager::class.java)
+        if (!LocationManagerCompat.isLocationEnabled(locationManager)) return LocationResult.ServicesDisabled
+
+        val loc = try {
+            withTimeoutOrNull(5_000.milliseconds) {
+                fused.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null).await()
+            }
+        } catch (e: Exception) {
+            return LocationResult.Failure(e.message ?: "Unbekannter Fehler")
+        }
+        if (loc == null) return LocationResult.NoFix
+
+        return LocationResult.Success(
+            latitude = loc.latitude,
+            longitude = loc.longitude,
+            accuracyMeters = loc.accuracy,
+            approximate = !fine
+        )
     }
 }

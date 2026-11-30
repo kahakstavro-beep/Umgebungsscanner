@@ -2,6 +2,7 @@ package de.hhn.umgebungsscanner.challenge
 
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -50,6 +51,8 @@ class BalanceLogic(
     private var elapsed = 0f
     private var won = false
 
+    private var nextGustIn = 1f
+
     init {
         reset()
     }
@@ -75,8 +78,8 @@ class BalanceLogic(
      * @param dt Zeit seit der letzten Messung in Sekunden (aus SensorEvent.timestamp)
      */
     fun onRotation(omegaX: Float, omegaY: Float, dt: Float) {
-        // TODO (Teil B): Drehung in Geschwindigkeit umrechnen (v += ω · k).
-        //  Welche Achse bewegt den Punkt in welche Richtung? Vorzeichen im Emulator ausprobieren.
+       vx += omegaY * sensitivity * dt
+       vy += omegaX * sensitivity * dt
     }
 
     /**
@@ -85,20 +88,42 @@ class BalanceLogic(
      * @param dtSeconds Zeit seit dem letzten Frame in Sekunden
      */
     fun step(dtSeconds: Float): BalanceSnapshot {
-        // TODO (Teil B), Schritt für Schritt:
-        //  1. Wind: in zufälligen Abständen ein Stoß in zufällige Richtung (Stärke und Abstand: siehe [wind])
-        //  2. Reibung, damit der Punkt nicht ewig weiterrollt
-        //  3. Position: p += v · dt
-        //  4. Am Rand der Spielfläche hängen bleiben: Der Punkt darf die Fläche nie verlassen
-        //  5. Im Kreis? Dann läuft holdTime hoch, sonst beginnt sie bei 0
-        //  6. Haltezeit erreicht? Dann ist das Spiel gewonnen
+       if (won) return snapshot()
+        val dt = dtSeconds
+        elapsed += dt
+
+        nextGustIn -= dt
+        if (nextGustIn <= 0f){
+            val angle = random.nextFloat() * 2f * PI.toFloat()
+            vx += cos(angle) * wind.impulseDpPerSecond
+            vy += sin(angle) * wind.impulseDpPerSecond
+            nextGustIn = wind.minIntervalSeconds + random.nextFloat() * (wind.maxIntervalSeconds - wind.minIntervalSeconds)
+        }
+
+        vx *= 0.98f
+        vy *= 0.98f
+
+        x += vx * dt
+        y += vy * dt
+
+        val maxDist = arenaRadiusDp - ballRadiusDp
+        val dist = hypot(x, y)
+        if (dist > maxDist) {
+            x = x / dist * maxDist
+            y = y / dist * maxDist
+            vx = 0f
+            vy = 0f
+        }
+        if (hypot(x, y) < config.targetRadiusDp) holdTime += dt
+        else holdTime = 0f
+        if (holdTime >= config.holdSeconds) won = true
         return snapshot()
     }
 
     fun snapshot() = BalanceSnapshot(
         x = x,
         y = y,
-        inside = false, // TODO (Teil B): liegt der Punkt im Zielkreis?
+        inside = hypot(x, y) < config.targetRadiusDp,
         holdTime = holdTime,
         elapsed = elapsed,
         won = won,
